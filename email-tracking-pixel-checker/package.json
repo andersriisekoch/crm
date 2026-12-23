@@ -1,0 +1,9 @@
+{
+  "name": "email-tracking-pixel-checker",
+  "version": "0.3.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Lets marketers check the tracking pixels in their own emails and see whether they probably need consent in France (CNIL) and Italy (Garante).",
+  "main": "src/checker.js",
+  "scripts": { "build": "node build.js", "test": "node --test" }
+}
