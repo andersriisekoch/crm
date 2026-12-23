@@ -1,5 +1,7 @@
-# Email Tracking Pixel Checker for Marketers: Consent Rules in France and Italy
+# CRM Tools for Marketers
 
-Paste one of your marketing emails to find its tracking pixels and see whether they probably need consent under the French (CNIL) and Italian (Garante) rules. Everything runs in your browser. It is a first check, not legal advice.
+Small, free tools for people who run email and CRM programmes. Each one has its own folder and instructions.
 
-**[Open the project and its instructions](email-tracking-pixel-checker/)**
+| Tool | What it does |
+|---|---|
+| [Email Tracking Pixel Checker](email-tracking-pixel-checker/) | Finds the tracking pixels in your marketing emails and shows whether they probably need consent under the French (CNIL) and Italian (Garante) rules. A first check, not legal advice. |
