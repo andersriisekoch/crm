@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks every network request: the numbers stay in the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Holdout test planner for CRM marketers</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f4f5f7;--text:#1c2024;--muted:#5b636d;--line:#cfd4da;--accent:#1f5fa8;--on:#fff;--red:#a3261d;--green:#1f6b3f;--amber:#855200}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--panel:#1f2327;--text:#eceff1;--muted:#a5adb5;--line:#3c434a;--accent:#8ab8ee;--on:#10151a;--red:#f29a91;--green:#83cfa0;--amber:#e8b75f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:28px;line-height:1.2;margin:16px 0 8px}
+h2{font-size:20px;margin:0 0 4px}h3{font-size:16px;margin:28px 0 4px}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+label,legend{font-weight:600;padding:0}
+fieldset{border:0;padding:0;margin:24px 0 0}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;margin-top:28px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#result{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
+#result:empty{display:none}
+.verdict{font-size:20px;font-weight:600;margin:16px 0 8px}
+.good{color:var(--green)}.bad{color:var(--red)}.unsure{color:var(--amber)}
+ul{margin:8px 0;padding-left:20px}li{margin:0 0 10px}
+a{color:var(--accent)}
+input,select{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px}
+label{display:block;margin:0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 24px;margin:20px 0 0;align-items:start}
+.grid .muted{margin:4px 0 0}
+button{font:inherit;color:var(--accent);background:none;border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;margin-top:28px}
+button[aria-pressed=true]{font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.lang{display:flex;justify-content:flex-end;gap:4px}.lang button{border:0;padding:4px 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-size:14px;vertical-align:bottom}tr.yours td{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<div class="lang"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="fr" lang="fr">Français</button></div>
+<h1 data-t="title"></h1>
+<p data-t="lead"></p>
+<p class="muted" data-t="privacy"></p>
+<div class="row"><button type="button" data-tab="plan"></button><button type="button" data-tab="read"></button></div>
+<form id="plan" novalidate>
+<div class="grid">
+<div><label for="mode" data-t="modeLabel"></label><select id="mode"><option value="campaign"></option><option value="flow"></option></select></div>
+<div><label for="people" id="peopleLabel"></label><input id="people" inputmode="numeric" value="50000"></div>
+<div><label for="base" data-t="base"></label><input id="base" inputmode="decimal" value="2" aria-describedby="baseHint"><p class="muted" id="baseHint" data-t="baseHint"></p></div>
+<div><label for="lift" data-t="lift"></label><input id="lift" inputmode="decimal" value="10" aria-describedby="liftHint"><p class="muted" id="liftHint" data-t="liftHint"></p></div>
+<div><label for="share" data-t="share"></label><input id="share" inputmode="decimal" value="10"></div>
+<div><label for="value" data-t="value"></label><input id="value" inputmode="decimal" aria-describedby="valueHint"><p class="muted" id="valueHint" data-t="valueHint"></p></div>
+<div><label for="confidence" data-t="confidence"></label><select id="confidence"><option value="95">95%</option><option value="90">90%</option></select></div>
+<div><label for="power" data-t="power"></label><select id="power"><option value="80">80%</option><option value="90">90%</option></select></div>
+</div>
+<button class="main" data-t="planButton"></button>
+</form>
+<form id="read" novalidate hidden>
+<p class="gap" data-t="readLead" style="margin-top:20px"></p>
+<div class="grid">
+<div><label for="messaged" data-t="messaged"></label><input id="messaged" inputmode="numeric"></div>
+<div><label for="messagedConversions" data-t="messagedConversions"></label><input id="messagedConversions" inputmode="numeric" aria-describedby="countHint"></div>
+<div><label for="held" data-t="held"></label><input id="held" inputmode="numeric"></div>
+<div><label for="heldConversions" id="heldConversionsLabel" data-t="heldConversions"></label><input id="heldConversions" inputmode="numeric" aria-describedby="countHint"></div>
+</div>
+<p class="muted" id="countHint" data-t="countHint" style="margin-top:8px"></p>
+<div class="grid">
+<div><label for="planned" data-t="planned"></label><input id="planned" inputmode="decimal" aria-describedby="plannedHint"><p class="muted" id="plannedHint" data-t="plannedHint"></p></div>
+<div><label for="credited" data-t="credited"></label><input id="credited" inputmode="numeric" aria-describedby="creditedHint"><p class="muted" id="creditedHint" data-t="creditedHint"></p></div>
+<div><label for="readConfidence" data-t="confidence"></label><select id="readConfidence"><option value="95">95%</option><option value="90">90%</option></select></div>
+</div>
+<button class="main" data-t="readButton"></button>
+</form>
+<section id="result" aria-live="polite" tabindex="-1"></section>
+</main>
+<script>/* Interface text, in English and French. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PlannerStrings = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  return {
+    en: {
+      title: 'Holdout test planner for CRM marketers',
+      lead: 'Find out what your emails, SMS or push messages really add. Leave a random group out, then compare how many people in each group buy.',
+      privacy: 'Everything runs in this page. Your numbers are not sent anywhere.',
+      tabs: { plan: 'Plan a test', read: 'Read a result' },
+      modeLabel: 'What are you testing?',
+      modes: { campaign: 'A one-off campaign', flow: 'An always-on flow, such as a welcome series' },
+      people: { campaign: 'People in the audience', flow: 'New people entering each week' },
+      base: 'Conversion rate without the message (%)',
+      baseHint: 'The share of people who would buy anyway during the time you measure. If you have never run a holdout, start with the rate of similar people who were not contacted.',
+      lift: 'Smallest lift worth finding (%)',
+      liftHint: 'Relative to the rate above. With 2% and a lift of 10%, you want to be able to see 2.2%.',
+      share: 'Holdout size (% of people)',
+      value: 'Average order value (optional)',
+      valueHint: 'Shows what the holdout could cost you. Use any currency.',
+      confidence: 'Confidence',
+      power: 'Chance of finding the lift if it is real',
+      planButton: 'Plan the test',
+      planErrors: {
+        numbers: 'Fill in every field with a number above zero. The holdout must be below 100%.',
+        rate: 'The conversion rate plus the lift goes above 100%. Lower one of them.'
+      },
+      campaignYes: 'Your audience is large enough',
+      campaignNo: 'Your audience is too small for this lift',
+      need: 'You need {total} people in total: {messaged} who get the message and {held} held out.',
+      canFind: 'With {people} people and a {share} holdout, the smallest lift you can reliably find is about {lift}.',
+      cannotFind: 'With {people} people and a {share} holdout, conversions would have to more than double before you could reliably see it.',
+      options: 'You can choose a larger holdout, accept a larger lift, or repeat the test over several campaigns with the same people held out.',
+      flowTitle: { one: 'Run the test for about 1 week', many: 'Run the test for about {weeks} weeks' },
+      flowNote: 'Then wait until the last people to enter have had their full time to buy before you read the result.',
+      flowLong: 'This is more than six months. Prices, seasons and your own messages will change in that time, so consider a larger holdout or a larger lift.',
+      cost: 'If the lift is real, holding out {held} people gives up about {orders} orders.',
+      costValue: 'If the lift is real, holding out {held} people gives up about {orders} orders, worth about {value}.',
+      compare: 'Compare holdout sizes',
+      cols: { share: 'Holdout', total: 'People needed', held: 'Held out', weeks: 'Weeks', smallest: 'Smallest lift you can find' },
+      over: 'over 100%',
+      yours: '(yours)',
+      before: 'Before you start',
+      steps: [
+        'Pick the holdout at random, before anything is sent.',
+        'Keep the same people out for the whole test.',
+        'Count purchases from everyone in both groups, not only from people who opened or clicked.',
+        'Fix the end date now. Stopping as soon as the result looks good gives false wins.',
+        'Check that no other message replaces the one you are holding back.'
+      ],
+      readLead: 'Enter the totals for each group at the end of the test.',
+      messaged: 'People who were sent the message', messagedConversions: 'Of those, how many converted',
+      held: 'People held out', heldConversions: 'Of those, how many converted',
+      countHint: 'Count people, not orders: someone who bought twice counts once.',
+      planned: 'Planned holdout size in % (optional)',
+      plannedHint: 'Checks that the split came out as planned.',
+      credited: 'Conversions your sending tool credits to the message (optional)',
+      creditedHint: 'Compares that figure with what the test shows. Use the same period.',
+      readButton: 'Read the result',
+      readErrors: {
+        numbers: 'Fill in the four totals with whole numbers.',
+        empty: 'Both groups need at least one person.',
+        too_many: 'A group cannot have more conversions than people.'
+      },
+      verdicts: { positive: 'The message increased conversions', negative: 'The message reduced conversions', unclear: 'No clear effect either way' },
+      rates: 'Converted: {messaged} with the message, {held} without.',
+      liftLine: 'That is a relative change of {lift}.',
+      caused: 'Best estimate: {caused} conversions because of the message. The plausible range is {low} to {high}.',
+      causedUnclear: 'The plausible range runs from {low} to {high} conversions caused by the message, so the test cannot tell whether it helped. This does not prove that it did nothing.',
+      creditedOver: 'Your sending tool credits {credited} conversions, more than the top of that range. Some of those people would probably have bought anyway.',
+      creditedIn: 'Your sending tool credits {credited} conversions, which is within that range.',
+      creditedUnder: 'Your sending tool credits {credited} conversions, fewer than the bottom of that range. The message may have led to purchases the tool did not link to it.',
+      few: 'One group has fewer than 10 conversions, so treat this result as a rough sign only.',
+      splitOff: 'The groups are not split as planned, by more than chance can explain. Find out why before you trust the result: a filter or a sending error may have removed people from one group.',
+      limits: 'This assumes a random split, one result per person and an end date fixed in advance. It shows the effect during the period you measured, not later.'
+    },
+    fr: {
+      title: 'Planificateur de tests avec groupe témoin pour les équipes CRM',
+      lead: "Découvrez ce que vos e-mails, SMS ou notifications apportent vraiment. Laissez de côté un groupe tiré au hasard, puis comparez le nombre d'acheteurs dans chaque groupe.",
+      privacy: 'Tout se passe dans cette page. Vos chiffres ne sont envoyés nulle part.',
+      tabs: { plan: 'Préparer un test', read: 'Lire un résultat' },
+      modeLabel: 'Que testez-vous ?',
+      modes: { campaign: 'Une campagne ponctuelle', flow: 'Un scénario permanent, comme un parcours de bienvenue' },
+      people: { campaign: "Personnes dans l'audience", flow: 'Nouvelles personnes par semaine' },
+      base: 'Taux de conversion sans le message (%)',
+      baseHint: "La part des personnes qui achèteraient de toute façon pendant la période mesurée. Si vous n'avez jamais fait de test, partez du taux de personnes comparables qui n'ont pas été contactées.",
+      lift: 'Plus petite hausse utile à détecter (%)',
+      liftHint: 'Par rapport au taux ci-dessus. Avec 2 % et une hausse de 10 %, vous voulez pouvoir constater 2,2 %.',
+      share: 'Taille du groupe témoin (% des personnes)',
+      value: 'Panier moyen (facultatif)',
+      valueHint: 'Indique ce que le groupe témoin pourrait vous coûter. La devise est libre.',
+      confidence: 'Niveau de confiance',
+      power: 'Chance de détecter la hausse si elle est réelle',
+      planButton: 'Préparer le test',
+      planErrors: {
+        numbers: 'Remplissez chaque champ avec un nombre supérieur à zéro. Le groupe témoin doit être inférieur à 100 %.',
+        rate: "Le taux de conversion augmenté de la hausse dépasse 100 %. Réduisez l'un des deux."
+      },
+      campaignYes: 'Votre audience est assez grande',
+      campaignNo: 'Votre audience est trop petite pour cette hausse',
+      need: 'Il vous faut {total} personnes au total : {messaged} qui reçoivent le message et {held} dans le groupe témoin.',
+      canFind: 'Avec {people} personnes et un groupe témoin de {share}, la plus petite hausse détectable de façon fiable est de {lift} environ.',
+      cannotFind: "Avec {people} personnes et un groupe témoin de {share}, il faudrait que les conversions fassent plus que doubler pour que l'effet soit détectable de façon fiable.",
+      options: 'Vous pouvez agrandir le groupe témoin, viser une hausse plus forte ou répéter le test sur plusieurs campagnes avec le même groupe témoin.',
+      flowTitle: { one: 'Laissez tourner le test environ 1 semaine', many: 'Laissez tourner le test environ {weeks} semaines' },
+      flowNote: "Attendez ensuite que les dernières personnes entrées aient eu tout leur temps pour acheter avant de lire le résultat.",
+      flowLong: "Cela dépasse six mois. Les prix, les saisons et vos propres messages changeront entre-temps : envisagez un groupe témoin plus grand ou une hausse plus forte.",
+      cost: 'Si la hausse est réelle, laisser {held} personnes de côté fait renoncer à {orders} commandes environ.',
+      costValue: "Si la hausse est réelle, laisser {held} personnes de côté fait renoncer à {orders} commandes environ, soit une valeur d'environ {value}.",
+      compare: 'Comparer les tailles de groupe témoin',
+      cols: { share: 'Groupe témoin', total: 'Personnes nécessaires', held: 'Laissées de côté', weeks: 'Semaines', smallest: 'Plus petite hausse détectable' },
+      over: 'plus de 100 %',
+      yours: '(le vôtre)',
+      before: 'Avant de commencer',
+      steps: [
+        "Tirez le groupe témoin au hasard, avant tout envoi.",
+        'Gardez les mêmes personnes de côté pendant tout le test.',
+        "Comptez les achats de toutes les personnes des deux groupes, pas seulement de celles qui ont ouvert ou cliqué.",
+        "Fixez la date de fin dès maintenant. S'arrêter dès que le résultat semble bon crée de fausses réussites.",
+        "Vérifiez qu'aucun autre message ne remplace celui que vous retenez."
+      ],
+      readLead: 'Saisissez les totaux de chaque groupe à la fin du test.',
+      messaged: 'Personnes ayant reçu le message', messagedConversions: 'Parmi elles, combien ont converti',
+      held: 'Personnes du groupe témoin', heldConversions: 'Parmi elles, combien ont converti',
+      countHint: "Comptez des personnes, pas des commandes : une personne qui a acheté deux fois compte une fois.",
+      planned: 'Taille prévue du groupe témoin en % (facultatif)',
+      plannedHint: 'Vérifie que la répartition correspond à ce qui était prévu.',
+      credited: "Conversions attribuées au message par votre outil d'envoi (facultatif)",
+      creditedHint: 'Compare ce chiffre à ce que montre le test. Utilisez la même période.',
+      readButton: 'Lire le résultat',
+      readErrors: {
+        numbers: 'Remplissez les quatre totaux avec des nombres entiers.',
+        empty: 'Chaque groupe doit compter au moins une personne.',
+        too_many: 'Un groupe ne peut pas avoir plus de conversions que de personnes.'
+      },
+      verdicts: { positive: 'Le message a augmenté les conversions', negative: 'Le message a réduit les conversions', unclear: "Pas d'effet clair dans un sens ou dans l'autre" },
+      rates: 'Ont converti : {messaged} avec le message, {held} sans.',
+      liftLine: 'Cela représente une variation relative de {lift}.',
+      caused: 'Meilleure estimation : {caused} conversions dues au message. La fourchette plausible va de {low} à {high}.',
+      causedUnclear: "La fourchette plausible va de {low} à {high} conversions provoquées par le message : le test ne permet pas de dire s'il a aidé. Cela ne prouve pas qu'il n'a rien fait.",
+      creditedOver: "Votre outil d'envoi attribue {credited} conversions au message, plus que le haut de cette fourchette. Une partie de ces personnes aurait probablement acheté de toute façon.",
+      creditedIn: "Votre outil d'envoi attribue {credited} conversions au message, ce qui entre dans cette fourchette.",
+      creditedUnder: "Votre outil d'envoi attribue {credited} conversions au message, moins que le bas de cette fourchette. Le message a peut-être entraîné des achats que l'outil ne lui a pas reliés.",
+      few: "Un des groupes compte moins de 10 conversions : ce résultat n'est qu'une indication approximative.",
+      splitOff: "La répartition des groupes s'écarte de ce qui était prévu, plus que le hasard ne peut l'expliquer. Cherchez pourquoi avant de vous fier au résultat : un filtre ou une erreur d'envoi a pu retirer des personnes d'un groupe.",
+      limits: "Ce calcul suppose une répartition au hasard, un résultat par personne et une date de fin fixée à l'avance. Il montre l'effet pendant la période mesurée, pas au-delà."
+    }
+  };
+});
+</script>
+<script>/* Holdout test planner: the calculations. No dependency, no network access.
+ * Works in a browser (window.HoldoutPlanner) and in Node (require). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.HoldoutPlanner = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // Two-sided confidence and power, as normal quantiles.
+  var CONFIDENCE = { 90: 1.6448536, 95: 1.9599640 };
+  var POWER = { 80: 0.8416212, 90: 1.2815516 };
+  var SHARES = [0.05, 0.1, 0.2, 0.3, 0.5];
+  var SPLIT_LIMIT = 3.2905267; // p < 0.001
+  var FEW = 10;
+
+  /** People needed in total to detect a change from `base` to `base * (1 + lift)`.
+   * Two-proportion z-test with groups of unequal size (Fleiss, without continuity correction). */
+  function peopleNeeded(o) {
+    var p1 = o.base, p2 = o.base * (1 + o.lift), h = o.share;
+    if (!(p1 > 0 && p1 < 1 && p2 > 0 && p2 <= 1 && h > 0 && h < 1) || p1 === p2) return null;
+    var k = (1 - h) / h; // people messaged for each person held out
+    var mean = (p1 + k * p2) / (1 + k);
+    var root = CONFIDENCE[o.confidence] * Math.sqrt(mean * (1 - mean) * (1 + 1 / k)) +
+      POWER[o.power] * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2) / k);
+    var held = Math.ceil(root * root / ((p2 - p1) * (p2 - p1)));
+    var messaged = Math.ceil(held * k - 1e-9);
+    return { held: held, messaged: messaged, total: held + messaged };
+  }
+
+  /** Smallest lift that `people` can detect, or null if it would have to more than double conversions. */
+  function smallestLift(o, people) {
+    var low = 0, high = Math.min(1, 1 / o.base - 1);
+    var enough = function (lift) {
+      var n = peopleNeeded({ base: o.base, lift: lift, share: o.share, confidence: o.confidence, power: o.power });
+      return n && n.total <= people;
+    };
+    if (!enough(high)) return null;
+    for (var i = 0; i < 60; i++) { var mid = (low + high) / 2; if (enough(mid)) high = mid; else low = mid; }
+    return high;
+  }
+
+  /** Plans a test. mode 'campaign': `people` is the audience. mode 'flow': `people` is how many enter each week. */
+  function plan(o) {
+    var need = peopleNeeded(o);
+    if (!need || !(o.people > 0)) return null;
+    var row = function (share) {
+      var at = { base: o.base, lift: o.lift, share: share, confidence: o.confidence, power: o.power };
+      var n = peopleNeeded(at);
+      return o.mode === 'flow'
+        ? { share: share, need: n, weeks: Math.ceil(n.total / o.people) }
+        : { share: share, need: n, smallest: smallestLift(at, o.people), enough: n.total <= o.people };
+    };
+    var shares = SHARES.concat(SHARES.indexOf(o.share) < 0 ? [o.share] : []).sort(function (a, b) { return a - b; });
+    var chosen = row(o.share);
+    // Conversions given up by not messaging the holdout, if the lift is real.
+    chosen.heldOut = o.mode === 'flow' ? need.held : Math.round(o.people * o.share);
+    chosen.givenUp = chosen.heldOut * o.base * o.lift;
+    chosen.rows = shares.map(row);
+    return chosen;
+  }
+
+  /** Wilson score interval for one proportion. */
+  function wilson(x, n, z) {
+    var p = x / n, a = z * z / n;
+    var mid = (p + a / 2) / (1 + a), half = z * Math.sqrt(p * (1 - p) / n + a / (4 * n)) / (1 + a);
+    return [Math.max(0, mid - half), Math.min(1, mid + half)];
+  }
+
+  /** Reads a finished test. The range is the Newcombe score interval for a difference of two proportions. */
+  function read(o) {
+    var whole = [o.messaged, o.held, o.messagedConversions, o.heldConversions];
+    if (!whole.every(function (v) { return v >= 0 && Math.floor(v) === v; })) return { error: 'numbers' };
+    if (!o.messaged || !o.held) return { error: 'empty' };
+    if (o.messagedConversions > o.messaged || o.heldConversions > o.held) return { error: 'too_many' };
+    var z = CONFIDENCE[o.confidence];
+    var p2 = o.messagedConversions / o.messaged, p1 = o.heldConversions / o.held, d = p2 - p1;
+    var w2 = wilson(o.messagedConversions, o.messaged, z), w1 = wilson(o.heldConversions, o.held, z);
+    var low = d - Math.sqrt(Math.pow(p2 - w2[0], 2) + Math.pow(w1[1] - p1, 2));
+    var high = d + Math.sqrt(Math.pow(w2[1] - p2, 2) + Math.pow(p1 - w1[0], 2));
+    var out = {
+      messagedRate: p2, heldRate: p1, difference: d, low: low, high: high,
+      lift: p1 > 0 ? d / p1 : null,
+      caused: d * o.messaged, causedLow: low * o.messaged, causedHigh: high * o.messaged,
+      verdict: low > 0 ? 'positive' : high < 0 ? 'negative' : 'unclear',
+      few: Math.min(o.messagedConversions, o.heldConversions) < FEW
+    };
+    if (o.share > 0 && o.share < 1) {
+      var n = o.messaged + o.held;
+      out.splitOff = Math.abs(o.held - n * o.share) / Math.sqrt(n * o.share * (1 - o.share)) > SPLIT_LIMIT;
+    }
+    return out;
+  }
+
+  return { peopleNeeded: peopleNeeded, smallestLift: smallestLift, plan: plan, read: read, wilson: wilson, SHARES: SHARES };
+});
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = /^fr/i.test(navigator.language) ? 'fr' : 'en', tab = 'plan', t, shown = false;
+
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function fill(s, values) { return s.replace(/\{(\w+)\}/g, function (_, k) { return values[k]; }); }
+  function number(v, digits) { return v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: digits || 0 }); }
+  function percent(v, digits, sign) {
+    return v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { style: 'percent', maximumFractionDigits: digits, signDisplay: sign ? 'exceptZero' : 'auto' });
+  }
+  // Accepts "50 000", "50,000" and "2,5". A comma followed by exactly three digits separates thousands.
+  function value(id) {
+    var s = $(id).value.replace(/[\s\u00a0\u202f%]/g, '');
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) && !/^0,/.test(s)) s = s.replace(/,/g, '');
+    s = s.replace(',', '.');
+    return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  }
+
+  function showPlan(out) {
+    var mode = $('mode').value, people = value('people'), order = value('value');
+    var o = { mode: mode, people: people, base: value('base') / 100, lift: value('lift') / 100, share: value('share') / 100, confidence: $('confidence').value, power: $('power').value };
+    if (!(people > 0 && o.base > 0 && o.lift > 0 && o.share > 0 && o.share < 1)) { out.append(el('p', t.planErrors.numbers)); return; }
+    var p = HoldoutPlanner.plan(o);
+    if (!p) { out.append(el('p', t.planErrors.rate)); return; }
+    var need = fill(t.need, { total: number(p.need.total), messaged: number(p.need.messaged), held: number(p.need.held) });
+    if (mode === 'flow') {
+      out.append(el('p', p.weeks === 1 ? t.flowTitle.one : fill(t.flowTitle.many, { weeks: number(p.weeks) }), 'verdict ' + (p.weeks > 26 ? 'unsure' : 'good')));
+      out.append(el('p', need), el('p', t.flowNote));
+      if (p.weeks > 26) out.append(el('p', t.flowLong));
+    } else {
+      out.append(el('p', p.enough ? t.campaignYes : t.campaignNo, 'verdict ' + (p.enough ? 'good' : 'unsure')), el('p', need));
+      out.append(el('p', fill(p.smallest === null ? t.cannotFind : t.canFind, { people: number(people), share: percent(o.share, 1), lift: p.smallest === null ? '' : percent(p.smallest, 1) })));
+      if (!p.enough) out.append(el('p', t.options));
+    }
+    var orders = number(p.givenUp, p.givenUp < 10 ? 1 : 0);
+    out.append(el('p', fill(order > 0 ? t.costValue : t.cost, { held: number(p.heldOut), orders: orders, value: number(p.givenUp * order) })));
+    out.append(el('h3', t.compare));
+    var cols = mode === 'flow' ? ['share', 'weeks', 'total', 'held'] : ['share', 'smallest', 'total', 'held'];
+    var table = el('table'), head = el('tr'), box = el('div', '', 'scroll');
+    cols.forEach(function (c) { var th = el('th', t.cols[c]); th.scope = 'col'; head.append(th); });
+    table.append(head);
+    p.rows.forEach(function (r) {
+      var mine = Math.abs(r.share - o.share) < 1e-9, tr = el('tr', '', mine ? 'yours' : '');
+      var cells = { share: percent(r.share, 1) + (mine ? ' ' + t.yours : ''), weeks: r.weeks && number(r.weeks), total: number(r.need.total), held: number(r.need.held), smallest: r.smallest === null ? t.over : r.smallest && percent(r.smallest, 1) };
+      cols.forEach(function (c) { tr.append(el('td', cells[c])); });
+      table.append(tr);
+    });
+    box.append(table); out.append(box, el('h3', t.before));
+    var list = el('ul');
+    t.steps.forEach(function (s) { list.append(el('li', s)); });
+    out.append(list);
+  }
+
+  function showRead(out) {
+    var planned = value('planned') / 100, credited = value('credited');
+    var r = HoldoutPlanner.read({ messaged: value('messaged'), messagedConversions: value('messagedConversions'), held: value('held'), heldConversions: value('heldConversions'), share: planned, confidence: $('readConfidence').value });
+    if (r.error) { out.append(el('p', t.readErrors[r.error])); return; }
+    if (r.splitOff) out.append(el('p', t.splitOff, 'unsure'));
+    out.append(el('p', t.verdicts[r.verdict], 'verdict ' + { positive: 'good', negative: 'bad', unclear: 'unsure' }[r.verdict]));
+    out.append(el('p', fill(t.rates, { messaged: percent(r.messagedRate, 2), held: percent(r.heldRate, 2) }) + (r.lift === null ? '' : ' ' + fill(t.liftLine, { lift: percent(r.lift, 1, true) }))));
+    out.append(el('p', fill(r.verdict === 'unclear' ? t.causedUnclear : t.caused, { caused: number(r.caused), low: number(r.causedLow), high: number(r.causedHigh) })));
+    if (credited >= 0) out.append(el('p', fill(credited > r.causedHigh ? t.creditedOver : credited < r.causedLow ? t.creditedUnder : t.creditedIn, { credited: number(credited) })));
+    if (r.few) out.append(el('p', t.few));
+    out.append(el('p', t.limits, 'muted'));
+  }
+
+  function run() { var out = $('result'); out.replaceChildren(); shown = true; (tab === 'plan' ? showPlan : showRead)(out); }
+  function setMode() { $('peopleLabel').textContent = t.people[$('mode').value]; }
+  function setTab(next) {
+    tab = next; shown = false; $('result').replaceChildren();
+    ['plan', 'read'].forEach(function (k) { $(k).hidden = k !== tab; });
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === tab); });
+  }
+  function setLang(next) {
+    lang = next; t = PlannerStrings[lang];
+    document.documentElement.lang = lang; document.title = t.title;
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t[e.dataset.t]; });
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang); });
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.textContent = t.tabs[b.dataset.tab]; });
+    [].forEach.call($('mode').options, function (o) { o.textContent = t.modes[o.value]; });
+    document.querySelectorAll('#confidence option,#power option,#readConfidence option').forEach(function (o) { o.textContent = percent(o.value / 100, 0); });
+    setMode();
+    if (shown) run();
+  }
+  ['plan', 'read'].forEach(function (k) {
+    $(k).addEventListener('submit', function (e) { e.preventDefault(); run(); $('result').focus(); });
+    $(k).addEventListener('change', function () { setMode(); if (shown) run(); });
+  });
+  document.querySelectorAll('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+  setLang(lang); setTab(tab);
+})();
+</script>
+</body>
+</html>

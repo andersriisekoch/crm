@@ -1,0 +1,9 @@
+{
+  "name": "holdout-test-planner",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Helps CRM marketers plan a holdout test and read its result, to see what their messages really add.",
+  "main": "src/planner.js",
+  "scripts": { "build": "node build.js", "test": "node --test" }
+}
