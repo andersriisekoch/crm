@@ -6,7 +6,7 @@
   'use strict';
   return {
     en: {
-      title: 'Check the tracking pixels in your emails',
+      title: 'Email tracking pixel checker for marketers',
       lead: 'For marketers who want to review their own email tracking. Paste one of your emails to find its tracking pixels and see whether they probably need consent in France and Italy, based on the CNIL recommendation of 12 March 2026 and the Garante guidelines of 17 April 2026.',
       privacy: 'Everything runs in this page. Your email is not sent anywhere, and its images and links are never loaded, so your statistics are not affected.',
       countryLabel: 'Where are your recipients?',
@@ -105,7 +105,7 @@
       read: { fr: 'Read the CNIL recommendation (in French)', it: 'Read the Garante guidelines (in Italian)' }
     },
     fr: {
-      title: 'Vérifiez les pixels de suivi de vos e-mails',
+      title: 'Vérificateur de pixels de suivi pour les équipes marketing',
       lead: "Pour les équipes marketing qui veulent contrôler le suivi de leurs propres e-mails. Collez l'un de vos e-mails pour repérer ses pixels de suivi et savoir s'ils nécessitent probablement un consentement en France et en Italie, d'après la recommandation de la CNIL du 12 mars 2026 et les lignes directrices du Garante du 17 avril 2026.",
       privacy: "Tout se passe dans cette page. Votre e-mail n'est envoyé nulle part, et ses images et ses liens ne sont jamais chargés : vos statistiques ne sont pas modifiées.",
       countryLabel: 'Où se trouvent vos destinataires ?',

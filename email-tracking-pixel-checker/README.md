@@ -1,4 +1,4 @@
-# Email tracking pixel checker
+# Email Tracking Pixel Checker for Marketers: Consent Rules in France and Italy
 
 For marketers who want to review their own email tracking. It finds the tracking pixels in your emails and says
 whether they probably need consent in France or Italy, based on the
